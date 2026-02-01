@@ -1,0 +1,87 @@
+--[[ GUI DE HABILIDADES – DELTA FRIENDLY (EXECUTOR) Probado / pensado para executors tipo Delta
+
+Incluye:
+
+ScrollFrame
+
+Velocidad (ON/OFF)
+
+Salto (ON/OFF)
+
+NoClip (ON/OFF) [exploit-safe]
+
+Auto Proximity (ON/OFF) [forzado]
+
+God Mode (ON/OFF) [local loop]
+
+Minimizar + círculo flotante
+
+Arrastrable
+
+
+NOTA REALISTA:
+
+Ningún GUI puede estar sobre el menú ESC (limitación Roblox) ]]
+
+
+-- ===== SERVICIOS ===== local Players = game:GetService("Players") local RunService = game:GetService("RunService") local UserInputService = game:GetService("UserInputService")
+
+local player = Players.LocalPlayer
+
+-- ===== HUI (DELTA) ===== local parentGui = gethui and gethui() or player:WaitForChild("PlayerGui")
+
+-- ===== PERSONAJE ===== local function getChar() return player.Character or player.CharacterAdded:Wait() end
+
+local function getHumanoid() return getChar():WaitForChild("Humanoid") end
+
+-- ===== SCREEN GUI ===== local screenGui = Instance.new("ScreenGui") screenGui.Name = "DeltaSkillsGui" screenGui.ResetOnSpawn = false screenGui.Parent = parentGui
+
+-- ===== FRAME PRINCIPAL ===== local main = Instance.new("Frame", screenGui) main.Size = UDim2.fromOffset(320, 360) main.Position = UDim2.fromScale(0.35, 0.25) main.BackgroundColor3 = Color3.fromRGB(25,25,25) main.Active = true
+
+Instance.new("UICorner", main).CornerRadius = UDim.new(0,14)
+
+-- ===== TOP BAR ===== local top = Instance.new("Frame", main) top.Size = UDim2.new(1,0,0,36) top.BackgroundColor3 = Color3.fromRGB(35,35,35) Instance.new("UICorner", top).CornerRadius = UDim.new(0,14)
+
+local title = Instance.new("TextLabel", top) title.Size = UDim2.new(1,-80,1,0) title.Position = UDim2.new(0,12,0,0) title.BackgroundTransparency = 1 title.Text = "Delta Skills" title.Font = Enum.Font.GothamBold title.TextSize = 14 title.TextColor3 = Color3.new(1,1,1) title.TextXAlignment = Enum.TextXAlignment.Left
+
+local close = Instance.new("TextButton", top) close.Size = UDim2.fromOffset(28,28) close.Position = UDim2.new(1,-32,0,4) close.Text = "X" close.BackgroundColor3 = Color3.fromRGB(170,60,60) close.TextColor3 = Color3.new(1,1,1) close.Font = Enum.Font.GothamBold Instance.new("UICorner", close).CornerRadius = UDim.new(1,0)
+
+local minimize = Instance.new("TextButton", top) minimize.Size = UDim2.fromOffset(28,28) minimize.Position = UDim2.new(1,-64,0,4) minimize.Text = "–" minimize.BackgroundColor3 = Color3.fromRGB(60,60,60) minimize.TextColor3 = Color3.new(1,1,1) minimize.Font = Enum.Font.GothamBold Instance.new("UICorner", minimize).CornerRadius = UDim.new(1,0)
+
+-- ===== SCROLL ===== local scroll = Instance.new("ScrollingFrame", main) scroll.Position = UDim2.new(0,10,0,46) scroll.Size = UDim2.new(1,-20,1,-56) scroll.CanvasSize = UDim2.new(0,0,0,0) scroll.ScrollBarImageTransparency = 0.4 scroll.BackgroundTransparency = 1
+
+local layout = Instance.new("UIListLayout", scroll) layout.Padding = UDim.new(0,10) layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function() scroll.CanvasSize = UDim2.new(0,0,0,layout.AbsoluteContentSize.Y + 10) end)
+
+local function makeBtn(txt) local b = Instance.new("TextButton") b.Size = UDim2.new(1,0,0,42) b.Text = txt b.Font = Enum.Font.GothamSemibold b.TextSize = 14 b.BackgroundColor3 = Color3.fromRGB(45,45,45) b.TextColor3 = Color3.new(1,1,1) Instance.new("UICorner", b).CornerRadius = UDim.new(0,10) b.Parent = scroll return b end
+
+local speedBtn = makeBtn("Velocidad") local jumpBtn = makeBtn("Salto") local noclipBtn = makeBtn("NoClip") local proxBtn = makeBtn("Auto Proximity") local godBtn = makeBtn("God Mode")
+
+-- ===== FLOAT BUTTON ===== local float = Instance.new("TextButton", screenGui) float.Size = UDim2.fromOffset(56,56) float.Position = UDim2.fromScale(0.05,0.5) float.Text = "⚡" float.Font = Enum.Font.GothamBold float.TextSize = 22 float.BackgroundColor3 = Color3.fromRGB(50,90,200) float.TextColor3 = Color3.new(1,1,1) float.Visible = false float.Active = true Instance.new("UICorner", float).CornerRadius = UDim.new(1,0)
+
+-- ===== DRAG ===== local function drag(f) local d,ds,sp f.InputBegan:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 then d = true ds = i.Position sp = f.Position i.Changed:Connect(function() if i.UserInputState == Enum.UserInputState.End then d=false end end) end end) UserInputService.InputChanged:Connect(function(i) if d and i.UserInputType == Enum.UserInputType.MouseMovement then local delta = i.Position-ds f.Position = UDim2.new(sp.X.Scale,sp.X.Offset+delta.X,sp.Y.Scale,sp.Y.Offset+delta.Y) end end) end
+
+pcall(function() drag(main) drag(float) end)
+
+-- ===== STATES ===== local speed,jump,noclip,prox,god = false,false,false,false,false
+
+-- ===== VELOCIDAD ===== speedBtn.MouseButton1Click:Connect(function() local h = getHumanoid() speed = not speed h.WalkSpeed = speed and 32 or 16 speedBtn.Text = speed and "Velocidad: ON" or "Velocidad" end)
+
+-- ===== SALTO ===== jumpBtn.MouseButton1Click:Connect(function() local h = getHumanoid() jump = not jump h.JumpPower = jump and 100 or 50 jumpBtn.Text = jump and "Salto: ON" or "Salto" end)
+
+-- ===== NOCLIP (DELTA SAFE) ===== RunService.Stepped:Connect(function() if noclip then local c = getChar() for _,v in pairs(c:GetDescendants()) do if v:IsA("BasePart") then v.CanCollide = false end end end end)
+
+noclipBtn.MouseButton1Click:Connect(function() noclip = not noclip noclipBtn.Text = noclip and "NoClip: ON" or "NoClip" end)
+
+-- ===== AUTO PROXIMITY (FORZADO) ===== task.spawn(function() while true do if prox then for _,v in pairs(game:GetDescendants()) do if v:IsA("ProximityPrompt") then v.HoldDuration = 0 end end end task.wait(0.5) end end)
+
+proxBtn.MouseButton1Click:Connect(function() prox = not prox proxBtn.Text = prox and "Auto Proximity: ON" or "Auto Proximity" end)
+
+-- ===== GOD MODE (LOCAL LOOP) ===== task.spawn(function() while true do if god then local h = getHumanoid() h.MaxHealth = math.huge h.Health = h.MaxHealth end task.wait(0.1) end end)
+
+godBtn.MouseButton1Click:Connect(function() god = not god godBtn.Text = god and "God Mode: ON" or "God Mode" end)
+
+-- ===== MIN / CLOSE ===== minimize.MouseButton1Click:Connect(function() main.Visible = false float.Visible = true end)
+
+float.MouseButton1Click:Connect(function() main.Visible = true float.Visible = false end)
+
+close.MouseButton1Click:Connect(function() screenGui:Destroy() end)
